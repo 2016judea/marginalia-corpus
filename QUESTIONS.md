@@ -39,3 +39,13 @@ pass.
 | withheld text | "show me Whitman's notes" | Whitman Archive, Archaeology of Reading and Beckett Digital Library withhold text by their terms; counts only |
 | images of the pages | "show me the page Melville marked" | IIIF images belong to the holding libraries; we link the source page, never the image |
 | a book's whole marginal history | "everyone who marked this copy of Montaigne" | volumes are keyed by reader; a by-title door across readers is the next one to build if `attempted` shows it |
+
+## The request board (2026-11-27)
+
+| theme | user's words | tool | basis |
+|---|---|---|---|
+| can you add X | "can you add …", "I wish it did …", "does it support …" (when it does not) | `request_a_feature`; `list_feature_requests` and `upvote_feature_request` when it is already asked for | inferred (heistclips' board: requests arrive through the connector) |
+| this is broken | "that's wrong", "the link doesn't work", "it errored" | `report_a_bug` | inferred |
+| what else do you make | "do you have one for …", "what other connectors are there" | `other_brick_and_mortar_connectors` | inferred |
+
+A `found: false` or out-of-coverage result names `request_a_feature` in its `next`.

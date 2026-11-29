@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import zlib from "node:zlib";
-import handler, { handleOne, callTool, TOOLS, INSTRUCTIONS } from "../api/mcp.js";
+import handler, { handleOne, callTool, TOOLS, ALL_TOOLS, INSTRUCTIONS } from "../api/mcp.js";
 import { loadData, nameScore } from "../lib/marginalia.js";
 
 process.env.MARGINALIA_NO_ANALYTICS = "1";
@@ -27,9 +27,35 @@ test("initialize names the server and carries the instructions", async () => {
   assert.match(r.result.instructions, /never add them together/);
 });
 
-test("tools/list: eleven tools, each with a title and every annotation an explicit boolean, all read-only", async () => {
+const BOARD = ["list_feature_requests", "other_brick_and_mortar_connectors", "report_a_bug", "request_a_feature", "upvote_feature_request"];
+const BOARD_WRITES = ["report_a_bug", "request_a_feature", "upvote_feature_request"];
+test("tools/list: the five request-board tools ride along, titled and annotated; only the three that file are not read-only", async () => {
+  const all = (await rpc("tools/list")).result.tools;
+  const board = all.filter((t) => BOARD.includes(t.name));
+  assert.deepEqual(board.map((t) => t.name).sort(), BOARD);
+  for (const t of board) {
+    assert.ok(t.title && t.description && t.inputSchema && t.annotations.title, t.name);
+    for (const k of ["readOnlyHint", "destructiveHint", "openWorldHint", "idempotentHint"]) assert.equal(typeof t.annotations[k], "boolean", `${t.name}.${k}`);
+    assert.equal(t.annotations.readOnlyHint, !BOARD_WRITES.includes(t.name), t.name);
+    assert.equal(t.annotations.destructiveHint, false, t.name);
+  }
+});
+
+test("a miss names request_a_feature as the next step; a board call with no token fails soft with the board link", async () => {
+  const miss = (await rpc("tools/call", { name: "who_read_author", arguments: { author: "zzzz qqqq nobody" } })).result;
+  assert.equal(miss.structuredContent.found, false);
+  assert.match(JSON.stringify(miss.structuredContent.next), /request_a_feature/);
+  const saved = process.env.MCP_FEEDBACK_TOKEN; delete process.env.MCP_FEEDBACK_TOKEN;
+  const r = (await rpc("tools/call", { name: "request_a_feature", arguments: { title: "Add Coleridge's marginalia" } })).result;
+  if (saved) process.env.MCP_FEEDBACK_TOKEN = saved;
+  assert.ok(!r.isError);
+  assert.equal(r.structuredContent.filed, false);
+  assert.match(JSON.stringify(r.structuredContent), /brickandmortar\.dev\/requests/);
+});
+
+test("tools/list: eleven tools of our own, each with a title and every annotation an explicit boolean, all read-only", async () => {
   const r = await rpc("tools/list");
-  const tools = r.result.tools;
+  const tools = r.result.tools.filter((t) => !BOARD.includes(t.name));
   assert.deepEqual(tools.map((t) => t.name).sort(), ["about_the_corpus", "authors_read_by_many", "did_reader_read_author", "reader_marks", "reader_profile", "search_marginalia", "shakespeare_and_company_borrowing", "what_reader_said_about", "what_reader_wrote_in_margins", "what_readers_both_read", "who_read_author"]);
   for (const t of tools) {
     assert.ok(t.title && t.description && t.inputSchema, t.name);
@@ -42,7 +68,7 @@ test("tools/list: eleven tools, each with a title and every annotation an explic
 
 test("tool descriptions describe; instructions to the model live only in the server instructions", () => {
   const steer = /\b(you should|you must|make sure|be sure to|remember to|always (say|quote|give|tell|cite|use|call)|do not (say|quote|reconstruct|paraphrase|add)|don't|never (say|tell|ask|add|attribute)|use this tool|call this tool|the model should|quote (counts|them) exactly)\b/i;
-  for (const t of TOOLS) {
+  for (const t of ALL_TOOLS) {
     assert.doesNotMatch(t.description, steer, t.name);
     for (const [k, p] of Object.entries(t.inputSchema.properties)) assert.doesNotMatch(p.description || "", steer, `${t.name}.${k}`);
   }
@@ -228,7 +254,7 @@ test("the pages carry the analytics tag, every tool, and the corpus's own totals
   for (const t of TOOLS) { assert.ok(pages.home.includes(t.name), t.name); assert.ok(pages.connect.includes(t.name), t.name); }
   assert.ok(pages.home.includes(d.totals.marks.toLocaleString("en-US")));
   for (const s of Object.values(d.sources)) assert.ok(pages.connect.includes(s.citation.replace(/&/g, "&amp;").replace(/'/g, "'")), s.name);
-  assert.match(pages.privacy, /which tool ran, whether it worked, and how long it took/);
+  assert.match(pages.privacy, /which tool ran, whether it worked, how long it took/);
   assert.match(fs.readFileSync(new URL("../public/icon-composer.svg", import.meta.url), "utf8"), /stroke="currentColor"/);
 });
 

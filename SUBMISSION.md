@@ -203,3 +203,21 @@ Testing (466 chars):
 
 > No account or credentials needed. Add the MCP URL as a remote server, then try: 1) "What did Herman Melville mark in his copies of Shakespeare?" -> reader_marks: 761 marks across 8 volumes, 48 in his own words kept apart from 713 bare marks. 2) "Did Samuel Beckett read Proust?" -> yes: 192 notes in his own words and 458 bare marks across 15 volumes. 3) "Find marginal notes that mention a whale." -> search_marginalia: 64 matching passages, quoted with cite lines.
 
+## Request board tools added 2026-11-27
+
+Five more tools, the same five on every Brick & Mortar connector. They read and write the shared public board at
+https://brickandmortar.dev/requests (connector slug `marginalia-corpus`). No model runs on our side.
+
+| tool | title | hints |
+|---|---|---|
+| `request_a_feature` | Request a feature | write, not destructive, open world |
+| `report_a_bug` | Report a bug | write, not destructive, open world |
+| `list_feature_requests` | List feature requests | read only |
+| `upvote_feature_request` | Upvote a feature request | write, not destructive, idempotent |
+| `other_brick_and_mortar_connectors` | Other Brick & Mortar connectors | read only |
+
+A request or bug is filed only when the person asks for it or agrees to it. The title is posted publicly in their
+words; a contact goes to the builder and is not shown. `other_brick_and_mortar_connectors` returns names, what each
+answers and directory links: no prices, plans or checkout links.
+
+The tool list filed with each directory predates these five. The listings are out of date until they are synced.

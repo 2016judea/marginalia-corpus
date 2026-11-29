@@ -5,6 +5,8 @@
 // rights.py's emit_text gate applied at build time. Nothing here calls a source archive.
 import crypto from "node:crypto";
 import { SITE, readerMarks, whoReadAuthor, readerProfile, authorsReadByMany, searchMarginalia, aboutTheCorpus, didReaderReadAuthor, shakespeareAndCompanyBorrowing } from "../lib/marginalia.js";
+import { BOARD_TOOL_NAMES, boardTools, boardInstructions, NEXT_REQUEST, callBoardTool } from "../lib/board.js";
+const BOARD = { slug: "marginalia-corpus", product: "Marginalia Corpus", adds: "a reader, a source or a kind of question", breaks: "a wrong attribution, a missing passage or a dead link" };
 
 const VERSION = "0.1.0";
 const PH_KEY = "phc_yFgRGppL6H7DvhgZTQKbHdrY5oqnpLT482rrNYtLqnAx"; // public project key, same block as the pages
@@ -143,7 +145,9 @@ export const TOOLS = [
   },
 ];
 
-export const INSTRUCTIONS = "The Marginalia Corpus is the physical evidence of reading: the marks famous readers left in their own books (Melville's scores in Shakespeare, Gabriel Harvey's and John Dee's notes, Whitman, Derrida, Beckett, Luther, Erasmus), Nietzsche naming authors in his prose, and Sylvia Beach's Shakespeare and Company lending cards. reader_marks answers what one reader marked in one author or book; who_read_author answers who read an author; reader_profile summarises one reader; authors_read_by_many finds authors several readers reached; search_marginalia searches the quotable text; about_the_corpus describes the sources and their terms. Shortcuts for common questions: did_reader_read_author (a yes or no with the evidence), what_reader_wrote_in_margins, what_reader_said_about, what_readers_both_read, shakespeare_and_company_borrowing. Quote counts exactly as returned. Own words, bare marks, attested copies and references are different kinds of evidence: report them separately and never add them together. marked_passage is the book author's printed words and reader_wrote is the reader's own words; never attribute one to the other. Where a source's text is withheld (Archaeology of Reading, Walt Whitman Archive, Beckett Digital Library), say it is withheld under that source's terms and do not reconstruct or paraphrase it. When quoting a passage, give its cite line, which carries the attribution the source requires. hand_is_reader false means the source does not attribute the mark to the reader with certainty; say so before crediting it to them.";
+export const ALL_TOOLS = [...TOOLS, ...boardTools(BOARD)];
+
+export const INSTRUCTIONS = "The Marginalia Corpus is the physical evidence of reading: the marks famous readers left in their own books (Melville's scores in Shakespeare, Gabriel Harvey's and John Dee's notes, Whitman, Derrida, Beckett, Luther, Erasmus), Nietzsche naming authors in his prose, and Sylvia Beach's Shakespeare and Company lending cards. reader_marks answers what one reader marked in one author or book; who_read_author answers who read an author; reader_profile summarises one reader; authors_read_by_many finds authors several readers reached; search_marginalia searches the quotable text; about_the_corpus describes the sources and their terms. Shortcuts for common questions: did_reader_read_author (a yes or no with the evidence), what_reader_wrote_in_margins, what_reader_said_about, what_readers_both_read, shakespeare_and_company_borrowing. Quote counts exactly as returned. Own words, bare marks, attested copies and references are different kinds of evidence: report them separately and never add them together. marked_passage is the book author's printed words and reader_wrote is the reader's own words; never attribute one to the other. Where a source's text is withheld (Archaeology of Reading, Walt Whitman Archive, Beckett Digital Library), say it is withheld under that source's terms and do not reconstruct or paraphrase it. When quoting a passage, give its cite line, which carries the attribution the source requires. hand_is_reader false means the source does not attribute the mark to the reader with certainty; say so before crediting it to them." + " " + boardInstructions(BOARD.product);
 
 const HANDLERS = { reader_marks: readerMarks, who_read_author: whoReadAuthor, reader_profile: readerProfile, authors_read_by_many: authorsReadByMany, search_marginalia: searchMarginalia, about_the_corpus: aboutTheCorpus,
   did_reader_read_author: didReaderReadAuthor,
@@ -182,13 +186,19 @@ export async function handleOne(msg, meta = {}) {
   const ok = (result) => ({ jsonrpc: "2.0", id, result });
   if (method === "initialize") return ok({ protocolVersion: (params && params.protocolVersion) || "2025-06-18", capabilities: { tools: { listChanged: false } }, serverInfo: { name: "marginalia-corpus", title: "Marginalia Corpus: what famous readers marked", version: VERSION, websiteUrl: SITE + "/connect/" }, instructions: INSTRUCTIONS });
   if (method === "ping") return ok({});
-  if (method === "tools/list") return ok({ tools: TOOLS });
+  if (method === "tools/list") return ok({ tools: ALL_TOOLS });
   if (method === "tools/call") {
     const t0 = Date.now(), tool = String((params && params.name) || "");
     let r;
-    try { r = callTool(tool, (params && params.arguments) || {}); }
+    const isBoard = BOARD_TOOL_NAMES.includes(tool);
+    try {
+      r = isBoard
+        ? { out: await callBoardTool(tool, (params && params.arguments) || {}, { ...BOARD, token: process.env.MCP_FEEDBACK_TOKEN, caller: meta.caller }) }
+        : callTool(tool, (params && params.arguments) || {});
+      if (r && r.out && r.out.found === false && !r.out.next) r = { ...r, out: { ...r.out, next: NEXT_REQUEST } };
+    }
     catch (e) { r = { out: { ok: false, error: "Error: " + e.message }, isError: true }; }
-    await logCall(HANDLERS[tool] ? tool : "unknown", !r.isError, Date.now() - t0, meta, HANDLERS[tool] ? undefined : tool.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60));
+    await logCall(HANDLERS[tool] || isBoard ? tool : "unknown", !r.isError, Date.now() - t0, meta, HANDLERS[tool] || isBoard ? undefined : tool.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60));
     return ok({ ...text(r.out), ...(r.isError ? { isError: true } : {}) });
   }
   if (method === "resources/list") return ok({ resources: [] });
@@ -215,7 +225,7 @@ export default async function handler(req, res) {
   let body;
   try { body = await readBody(req); } catch { res.statusCode = 400; res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } })); }
   const ua = String(req.headers["user-agent"] || "");
-  const meta = { test: !!req.headers["x-marginalia-test"], ua };
+  const meta = { test: !!req.headers["x-marginalia-test"], ua, caller: String(req.headers["x-forwarded-for"] || "local").split(",")[0].trim() };
   const batch = Array.isArray(body);
   const out = (await Promise.all((batch ? body : [body]).map((m) => handleOne(m, meta)))).filter(Boolean);
   if (!out.length) { res.statusCode = 202; return res.end(); }
