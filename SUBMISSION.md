@@ -13,7 +13,7 @@ reviewers check policy URLs belong to the publisher).
 | Website / docs | https://marginalia-corpus.vercel.app/connect/ |
 | Privacy | https://marginalia-corpus.vercel.app/privacy/ |
 | Support | https://brickandmortar.dev/contact (changed 2026-11-22: directory listings never point at GitHub issues) |
-| Source | https://github.com/2016judea/marginalia-corpus |
+| Source | private repository (not linked) |
 | Icon 512×512 | https://marginalia-corpus.vercel.app/icon.png |
 | Composer icon (stroke-only, currentColor) | https://marginalia-corpus.vercel.app/icon-composer.svg |
 | Favicon (colour SVG) | https://marginalia-corpus.vercel.app/favicon.svg |
@@ -67,7 +67,7 @@ them nothing.
 
 Note text and marked passages are returned **only where the source's own terms allow quotation
 with attribution**, as recorded per source in
-[`rights.py`](https://github.com/2016judea/marginalia-corpus/blob/main/rights.py) (Melville's
+`rights.py` (Melville's
 Marginalia Online, Derrida's Margins under CC BY 4.0, Annotated Books Online under CC BY-NC,
 Nietzsche in the public domain). For the Archaeology of Reading, the Walt Whitman Archive and the
 Beckett Digital Library the server returns counts, page numbers and catalogue metadata only, never

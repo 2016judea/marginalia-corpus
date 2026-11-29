@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TOOLS, callTool } from "../api/mcp.js";
-import { loadData, SITE, REPO } from "../lib/marginalia.js";
+import { loadData, SITE } from "../lib/marginalia.js";
 
 process.env.MARGINALIA_NO_ANALYTICS = "1";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -29,11 +29,11 @@ const head = (title, desc, url) => `<!doctype html><html lang="en"><head><meta c
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 ${POSTHOG}
 </head><body>
-<header class="top"><div class="wrap"><a class="brand" href="/">Marginalia Corpus</a><nav><a href="/connect/">Connect</a><a href="/privacy/">Privacy</a><a href="${REPO}">Source</a></nav></div></header>`;
+<header class="top"><div class="wrap"><a class="brand" href="/">Marginalia Corpus</a><nav><a href="/connect/">Connect</a><a href="/privacy/">Privacy</a></nav></div></header>`;
 
 const foot = `<footer><div class="wrap">
 <p>Built once from eight public scholarly archives and served as a static file. Text is quoted only where the archive's own terms allow it, with the citation it asks for. No images from any archive are served or linked.</p>
-<p><a href="/">Home</a> · <a href="/connect/">Use it in Claude</a> · <a href="/privacy/">Privacy</a> · <a href="${REPO}">Code and data</a> · <a href="${SUPPORT}">Support</a></p>
+<p><a href="/">Home</a> · <a href="/connect/">Use it in Claude</a> · <a href="/privacy/">Privacy</a> · <a href="${SUPPORT}">Support</a></p>
 </div></footer>
 <script>(function(){try{var s=new URLSearchParams(location.search).get("src");if(s&&window.posthog)posthog.register({src:s});}catch(e){}
 var b=document.querySelector("[data-copy]");if(b)b.addEventListener("click",function(){var t=document.getElementById(b.getAttribute("data-copy")).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent="Copied";setTimeout(function(){b.textContent="Copy"},1600)},function(){});try{window.va&&va("event",{name:"copy_mcp_url"})}catch(e){}});})();</script>
