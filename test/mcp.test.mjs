@@ -24,7 +24,7 @@ test("initialize names the server and carries the instructions", async () => {
   assert.equal(r.result.serverInfo.name, "marginalia-corpus");
   assert.equal(r.result.protocolVersion, "2025-06-18");
   assert.ok(r.result.capabilities.tools);
-  assert.match(r.result.instructions, /never add them together/);
+  assert.match(r.result.instructions, /never summed/);
 });
 
 const BOARD = ["list_feature_requests", "other_brick_and_mortar_connectors", "report_a_bug", "request_a_feature", "upvote_feature_request"];
@@ -72,7 +72,7 @@ test("tool descriptions describe; instructions to the model live only in the ser
     assert.doesNotMatch(t.description, steer, t.name);
     for (const [k, p] of Object.entries(t.inputSchema.properties)) assert.doesNotMatch(p.description || "", steer, `${t.name}.${k}`);
   }
-  assert.match(INSTRUCTIONS, /Quote counts exactly/);
+  assert.match(INSTRUCTIONS, /Counts are exact counts/);
 });
 
 test("reader_marks: Melville in Shakespeare, counts by tier and quotable passages with the required citation", () => {
